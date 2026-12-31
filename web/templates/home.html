@@ -1,0 +1,26 @@
+{{define "page"}}{{template "pubtop" .}}<section class="hero"><div class="wrap"><h1>A finished step stays finished.</h1><p>Pawl is a Go library for work that takes minutes or weeks: orders, imports, agents, anything with several steps. Pull the plug in the middle, and it goes on where it was. The studio shows you what happened.</p><div class="row"><a class="btn" href="/register">Open a studio</a><a class="btn ghost" href="{{.Brand.Repo}}">Get the library</a></div></div>
+<svg class="rack" viewBox="0 0 1200 262" aria-hidden="true"><path d="M40 226v-14l156-84v98z" fill="#19b5a5"/><text class="in" x="184" y="212" text-anchor="end">check</text><path d="M200 226v-14l156-84v98z" fill="#19b5a5"/><text class="in" x="344" y="212" text-anchor="end">reserve</text><path d="M360 226v-14l156-84v98z" fill="#19b5a5"/><text class="in" x="504" y="212" text-anchor="end">charge</text><path d="M680 226v-14l156-84v98z" fill="#19b5a5"/><text class="in" x="824" y="212" text-anchor="end">parcels</text><path d="M840 226v-14l156-84v98z" fill="#f08a6b"/><text class="in" x="984" y="212" text-anchor="end">picked up</text><path d="M1000 226v-14l156-84v98z" fill="#6b4a39"/><text class="" x="1144" y="212" text-anchor="end">tell</text><path d="M0 226h532l-14 12 18 10-10 14H0zM664 226h536v36H652l12-12-16-12z" fill="#7d5b48"/><path d="M548 236h20M584 244h20M620 236h20" stroke="#f08a6b" stroke-width="3"/><text x="598" y="176" text-anchor="middle">power cut</text><text class="d" x="598" y="198" text-anchor="middle">back after 14 minutes</text><g class="catch"><path d="M588 34a15 15 0 0 1 8 28L526 128l-8-8 56-78a15 15 0 0 1 14-8z" fill="#fff"/><circle cx="588" cy="49" r="5" fill="#3b2418"/></g></svg></section>
+<div class="wrap frame"><img class="shot" src="/static/shot.jpg" alt="A run in the studio: the drawing of the workflow, and a bar for each step. One bar ends where the program died, and the next one begins after the restart" width="1400" height="875"></div>
+<section class="wrap duo"><div><h2>Write steps, not state machines</h2><p>A step is a function. Put steps together, and the compiler checks that the output of one fits the next. There is no server to install, no queue and no code generator. The journal is one file.</p><p>The studio draws the workflow from this code, and makes the form for the question from the type <code>Approval</code>.</p></div><pre>order := pawl.Define("order", 1, "From the order to the parcel",
+	check.
+		Then(reserve). // with an undo
+		Then(pawl.Ask[Order, Approval]("approve", question,
+			pawl.Within(5*24*time.Hour))).
+		Then(charge). // pawl.Once: never sent twice
+		Then(pawl.Each("parcels", 2, pack.Then(label))).
+		Then(pawl.OnEvent[Labels, Pickup]("picked-up",
+			"carrier.picked-up", number)).
+		Then(tell))</pre></section>
+<section class="dark"><div class="wrap duo flip"><div class="triple"><div><i class="b-work"></i><b>Done</b><p>The result is in the journal. The step is not called again, whatever happens.</p></div><div><i style="background:#a9b3b1"></i><b>Not begun, or safe to repeat</b><p>The step is called again, with the same key as before, so that the other side can recognise it.</p></div><div><i style="background:#e0a100"></i><b>Unknown</b><p>The payment was sent, and then the program died. Nothing is repeated. The run asks a person.</p></div></div><div><h2>The third answer is the important one</h2><p>Most tools promise “exactly once” and mean “we try again and hope”. For a payment, a letter or a request to a paid model, that is not good enough.</p><p>Pawl tells you when it does not know, and shows what it does know, so that somebody can look and decide.</p></div></div></section>
+<section class="wrap duo" style="padding-top:76px"><div><h2>Your program calls the studio</h2><p>It connects outward with a key. You open no port, and the studio cannot run code. It asks for what the program offers, and the program can say no.</p><p>When the studio is away, the work goes on. Later it gets everything that has happened, in order and once.</p></div><pre>link, err := studio.Connect(engine, studio.Options{
+	URL:   "https://studio.example.com",
+	Key:   os.Getenv("PAWL_KEY"),
+	Offer: []string{"start", "answer"},
+	Allow: func(ctx context.Context, r studio.Request) error {
+		if r.Workflow == "payout" {
+			return errors.New("payouts are started by the bookkeeping")
+		}
+		return nil
+	},
+})</pre></section>
+<section class="wrap plain2"><h2>What is in it</h2><div class="three">{{range .Brand.Features}}<div><h3>{{.Title}}</h3><p>{{.Text}}</p></div>{{end}}</div></section><section class="wrap"><h2>Plans of the studio</h2><p class="note">The library is free in any case, and so is a studio that you host yourself.</p>{{template "plans" .}}</section>{{template "pubend" .}}{{end}}

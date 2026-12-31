@@ -1,0 +1,9 @@
+/data/
+/server
+/bin/
+*.db
+*.db-*
+.env
+*.journal
+*.journal.lock
+/shop-data/
